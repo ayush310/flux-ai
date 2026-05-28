@@ -8,8 +8,35 @@ function formatMessages(messages) {
   }));
 }
 
+function buildContents(messages, systemContext) {
+  const formatted = formatMessages(messages);
+  if (!systemContext) return formatted;
+
+  const contextTurns = [
+    {
+      role: "user",
+      parts: [
+        {
+          text: `Here is the document the user wants to discuss. Use it to answer their questions accurately.\n\n---\n${systemContext}\n---`,
+        },
+      ],
+    },
+    {
+      role: "model",
+      parts: [
+        {
+          text: "Understood. I have read the document and will answer questions based on its content.",
+        },
+      ],
+    },
+  ];
+
+  return [...contextTurns, ...formatted];
+}
+
 export async function streamCompletion({
   messages,
+  systemContext = null,
   signal,
   onChunk,
   onDone,
@@ -23,7 +50,7 @@ export async function streamCompletion({
       signal,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contents: formatMessages(messages),
+        contents: buildContents(messages, systemContext),
         generationConfig: {
           temperature: 0.9,
           maxOutputTokens: 8192,
@@ -46,7 +73,6 @@ export async function streamCompletion({
       if (done) break;
 
       buffer += decoder.decode(value, { stream: true });
-
       const lines = buffer.split("\n");
       buffer = lines.pop();
 

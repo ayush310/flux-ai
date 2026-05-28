@@ -2,9 +2,12 @@ import { estimateTokens, contextPercent } from "../utils/tokens";
 
 const CONTEXT_LIMIT = 1_000_000;
 
-export function TokenBar({ messages }) {
-  const tokens = estimateTokens(messages);
-  const percent = parseFloat(contextPercent(messages, CONTEXT_LIMIT));
+export function TokenBar({ messages, docText = null }) {
+  const msgTokens = estimateTokens(messages);
+  const docTokens = docText ? Math.ceil(docText.length / 4) : 0;
+  const totalTokens = msgTokens + docTokens;
+
+  const percent = Math.min((totalTokens / CONTEXT_LIMIT) * 100, 100);
   const isWarning = percent > 70;
   const isDanger = percent > 90;
 
@@ -18,7 +21,6 @@ export function TokenBar({ messages }) {
     <div
       style={{
         padding: "6px 20px",
-        borderBottom: "0.5px solid var(--color-border-tertiary)",
         display: "flex",
         alignItems: "center",
         gap: 10,
@@ -36,7 +38,7 @@ export function TokenBar({ messages }) {
       >
         <div
           style={{
-            width: `${percent}%`,
+            width: `${percent.toFixed(1)}%`,
             height: "100%",
             background: barColor,
             borderRadius: 2,
@@ -51,7 +53,13 @@ export function TokenBar({ messages }) {
           whiteSpace: "nowrap",
         }}
       >
-        ~{tokens.toLocaleString()} / 1M tokens ({percent}%)
+        ~{totalTokens.toLocaleString()} / 1M tokens
+        {docTokens > 0 && (
+          <span style={{ color: "var(--color-text-success)" }}>
+            {" "}
+            (doc: ~{docTokens.toLocaleString()})
+          </span>
+        )}
       </span>
       {isDanger && (
         <span style={{ fontSize: 11, color: "var(--color-text-danger)" }}>

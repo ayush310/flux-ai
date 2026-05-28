@@ -5,12 +5,13 @@ export function useStream() {
   const [status, setStatus] = useState("idle");
   const abortRef = useRef(null);
 
-  async function start({ messages, onChunk, onDone }) {
+  async function start({ messages, systemContext = null, onChunk, onDone }) {
     abortRef.current = new AbortController();
     setStatus("streaming");
 
     await streamCompletion({
       messages,
+      systemContext,
       signal: abortRef.current.signal,
       onChunk,
       onDone: () => {
